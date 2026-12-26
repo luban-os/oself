@@ -1,5 +1,5 @@
 // luban.oself.crypto: the primitives of openself, SHA-256 and Ed25519, as libsodium has them. Nothing else in this library
-// knows which library that is.
+// knows which library that is. What uses libsodium beside it calls `ready` first.
 export module luban.oself.crypto;
 
 import std;
@@ -7,6 +7,10 @@ import std;
 export namespace luban::oself {
 
 using Bytes32 = std::array<unsigned char, 32>;
+
+// libsodium with the random numbers of openkal: the ones it finds by itself in an image are in a file that not every
+// system has. Once, before anything of it is used.
+void ready();
 
 std::string sha256(std::string_view data);                            // 64 lowercase hexadecimal digits
 std::string hex(std::span<const unsigned char> bytes);
@@ -29,6 +33,7 @@ Signer signer(const Bytes32& seed);    // of a key that is at hand: a test, a pr
 module :private;
 
 import mcpplibs.mwrap.libsodium;
+import mcpplibs.os.random;
 
 namespace luban::oself {
 
@@ -36,9 +41,8 @@ namespace {
 
 namespace sodium = mcpplibs::mwrap::libsodium::macros;
 
-void ready() {
-    static const int made = sodium_init();
-    if (made < 0) std::abort();    // it has no source of random numbers: nothing here is safe then
+void fill(void* const into, const std::size_t size) {
+    if (!mcpplibs::os::random::fill(std::span{static_cast<std::byte*>(into), size})) std::abort();    // nothing that is made without them is safe
 }
 
 const unsigned char* raw(std::string_view text) { return reinterpret_cast<const unsigned char*>(text.data()); }
@@ -52,6 +56,17 @@ std::optional<std::array<unsigned char, N>> bytes_of(std::string_view text) {
 }
 
 }  // namespace
+
+void ready() {
+    static const bool made = [] {
+        static randombytes_implementation source {
+            .implementation_name = [] { return "openkal"; },
+            .random = [] { std::uint32_t out = 0; fill(&out, sizeof out); return out; },
+            .stir = nullptr, .uniform = nullptr, .buf = fill, .close = nullptr};
+        return randombytes_set_implementation(&source) == 0 && sodium_init() >= 0;
+    }();
+    if (!made) std::abort();
+}
 
 std::string hex(std::span<const unsigned char> bytes) {
     std::string out;

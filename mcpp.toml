@@ -29,6 +29,7 @@ nlohmann.json     = "3.12.0"
 # By commit until it is in the index.
 openlifa.openself = { git = "https://github.com/openlifa/openself.git", rev = "b74882367fd2edb615fd91f55c166cbd4382ecf9" }
 # The primitives: Ed25519 and SHA-256.
+mcpplibs.os       = "0.4.24"
 mcpplibs.mwrap    = { version = "2026.12.23.1", features = ["libsodium"] }
 
 # The images' C library, runner and implementations: the group that holds openkal 0.27.5.
