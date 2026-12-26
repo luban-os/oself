@@ -1,0 +1,10 @@
+# What this repository may import and depend on (AGENTS.md, tools/lint.py): the standards and general
+# libraries. Never luban, agentsys, oanet or oferry: they use this one.
+import std
+import nlohmann.*
+import openself
+import openself.*
+import mcpplibs.*
+depend nlohmann.json
+depend openlifa.openself
+depend mcpplibs.*
