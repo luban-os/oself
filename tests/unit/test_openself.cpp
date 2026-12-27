@@ -190,3 +190,21 @@ UTest Statement__NoTextEndsTheReader{"Statement.NoTextEndsTheReader", clause{"OS
     }
     expect(eq(taken, 0)) << "one that was changed is not good";
 }};
+
+// So many names as one makes, they are one neighbour's; and room is shared as things are.
+UTest Oself__WhoBringsMostLosesFirst{"Oself.WhoBringsMostLosesFirst", clause{"OSELF-SHARES"}, [] {
+    oself::Shares shares{100};
+    for (int i = 0; i < 10; ++i) expect(shares.put(std::format("honest {}", i), "neighbour").empty());
+    for (int i = 0; i < 10'000; ++i) static_cast<void>(shares.put(std::format("made {}", i), "the one that brought them"));
+    expect(eq(shares.size(), 100uz) && eq(shares.size_of("neighbour"), 10uz));
+    expect(eq(shares.put("made too many", "the one that brought them"), std::vector<std::string>{"made too many"}));
+    expect(shares.put("honest 3", "somebody else").empty() && eq(shares.size_of("somebody else"), 0uz));    // it is held already
+
+    oself::Shares room{1000, 100};
+    expect(room.put("small", "one", 10).empty());
+    for (const auto* large : {"a", "b"}) expect(room.put(large, "other", 45).empty());
+    expect(eq(room.put("more", "one", 20), std::vector<std::string>{"b"}) && eq(room.room(), 75u));
+    room.drop("a");
+    expect(eq(room.room(), 30u) && !room.holds("a") && room.holds("small"));
+    expect(eq(room.put("larger than all there is", "one", 200).size(), 1uz) && room.holds("small"));
+}};

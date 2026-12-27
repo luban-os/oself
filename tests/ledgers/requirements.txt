@@ -14,3 +14,5 @@ OSELF-SPLIT
 OSELF-HEARD
 # the history of a self is only added to, and how a copy stands to it is told
 OSELF-SELF
+# what strangers bring is held in one bound, and who brought most loses first
+OSELF-SHARES

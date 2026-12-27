@@ -5,3 +5,4 @@ export import luban.oself.statement;
 export import luban.oself.keys;
 export import luban.oself.card;
 export import luban.oself.self;
+export import luban.oself.shares;

@@ -22,6 +22,7 @@ oself::check(said.text(), &me, now);                                        // t
 | `luban.oself.keys` | the key line of a subject; whether a statement is good by it; two statements in one place |
 | `luban.oself.card` | what a subject says of itself, and which of its cards holds; what was heard before |
 | `luban.oself.self` | the history of an agent's self, and how a copy stands to the one that is held |
+| `luban.oself.shares` | how much of a bound is whose, where strangers bring things: who brought most loses first |
 | `luban.oself.crypto` | SHA-256 and Ed25519, by libsodium |
 
 ## What it is not
