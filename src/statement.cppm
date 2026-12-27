@@ -163,20 +163,60 @@ std::string line_of(const Statement& s) {
     return out.dump(-1, ' ', false, Json::error_handler_t::replace);
 }
 
+// What the parser tells, as a value: no name twice, no deeper than is allowed. Each thing is put where it belongs once, so that
+// a stranger's line takes as long as it is long: the parser's own way to be asked at each level looks through all that is around
+// it each time.
+class Strict {
+public:
+    Json out;
+
+    bool null() { return put(nullptr); }
+    bool boolean(bool value) { return put(value); }
+    bool number_integer(std::int64_t value) { return put(value); }
+    bool number_unsigned(std::uint64_t value) { return put(value); }
+    bool number_float(double value, const std::string&) { return put(value); }
+    bool string(std::string& value) { return put(std::move(value)); }
+    bool binary(Json::binary_t&) { return false; }
+    bool start_object(std::size_t) { return open(Json::object()); }
+    bool start_array(std::size_t) { return open(Json::array()); }
+    bool end_object() { return open_.pop_back(), true; }
+    bool end_array() { return open_.pop_back(), true; }
+    bool key(std::string& name) {
+        name_ = name;
+        return open_.back().names.insert(std::move(name)).second;
+    }
+    template <class E>
+    bool parse_error(std::size_t, const std::string&, const E&) { return false; }
+
+private:
+    struct Open {
+        Json*                 at;
+        std::set<std::string> names;    // of an object
+    };
+    std::vector<Open> open_;
+    std::string       name_;
+
+    Json* place(Json&& value) {
+        if (open_.empty()) return out = std::move(value), &out;
+        auto& in = *open_.back().at;
+        if (in.is_array()) return in.push_back(std::move(value)), &in.back();
+        auto& all = in.get_ref<Json::object_t&>();
+        all.push_back({std::move(name_), std::move(value)});
+        return &all.back().second;
+    }
+    bool put(Json value) { return place(std::move(value)), true; }
+    bool open(Json value) {
+        if (open_.size() >= openself::deepest) return false;
+        open_.push_back({place(std::move(value)), {}});
+        return true;
+    }
+};
+
 }  // namespace
 
 Json read_object(std::string_view text) {
-    bool                               wrong = false;
-    std::vector<std::set<std::string>> names;    // of the objects that are open
-    auto out = Json::parse(text, [&](int depth, Json::parse_event_t event, Json& what) {
-        // An object at depth 0 is the first level.
-        if (event == Json::parse_event_t::object_start) names.emplace_back();
-        if (event == Json::parse_event_t::object_end && !names.empty()) names.pop_back();
-        if (event == Json::parse_event_t::object_start || event == Json::parse_event_t::array_start) wrong = wrong || depth >= openself::deepest;
-        if (event == Json::parse_event_t::key && !names.empty()) wrong = wrong || !names.back().insert(what.get<std::string>()).second;
-        return !wrong;
-    }, false);
-    return wrong || !out.is_object() ? Json(Json::value_t::discarded) : out;
+    Strict all;
+    return Json::sax_parse(text, &all) && all.out.is_object() ? std::move(all.out) : Json(Json::value_t::discarded);
 }
 
 std::optional<std::int64_t> number_in(const Json& object, const char* name) {

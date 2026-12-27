@@ -191,6 +191,24 @@ UTest Statement__NoTextEndsTheReader{"Statement.NoTextEndsTheReader", clause{"OS
     expect(eq(taken, 0)) << "one that was changed is not good";
 }};
 
+// A stranger's line costs whoever reads it as much as it is long, whatever is in it.
+UTest Statement__AWideLineIsReadInItsOwnTime{"Statement.AWideLineIsReadInItsOwnTime", clause{"OSELF-STATEMENT"}, [] {
+    const auto many = [](std::string_view first, std::string_view last, auto&& one) {
+        std::string out {first};
+        for (int i = 0; out.size() + 20 < openself::longest; ++i) out += std::format("{}{}", i == 0 ? "" : ",", one(i));
+        return out + std::string{last};
+    };
+    const auto of = [](std::string line) { return line + "\n" + std::string(128, '0') + "\n"; };
+    for (const auto& line : {many("{\"a\":[", "]}", [](int) { return "{}"; }), many("{\"a\":[", "]}", [](int) { return "[]"; }), many("{", "}", [](int i) { return std::format("\"{}\":0", i); }),
+                             many("{", "}", [](int i) { return std::format("\"{}\":{{}}", i); })}) {
+        const auto began = std::chrono::steady_clock::now();
+        expect(!oself::read_object(line).is_discarded());
+        expect(eq(fault_of(oself::read(of(line))), "malformed"));
+        const auto took = std::chrono::steady_clock::now() - began;
+        expect(took < std::chrono::milliseconds{250}) << line.substr(0, 20) << ' ' << std::chrono::duration_cast<std::chrono::milliseconds>(took);
+    }
+}};
+
 // So many names as one makes, they are one neighbour's; and room is shared as things are.
 UTest Oself__WhoBringsMostLosesFirst{"Oself.WhoBringsMostLosesFirst", clause{"OSELF-SHARES"}, [] {
     oself::Shares shares{100};
