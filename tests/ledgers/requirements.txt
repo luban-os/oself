@@ -1,0 +1,18 @@
+# What oself promises, each met by at least one case (clause{"ID"}).
+
+# it holds the vectors of openself
+OSELF-CONFORMANCE
+# a statement is what was signed: written, read and refused as openself says, whatever comes
+OSELF-STATEMENT
+# a name goes on by the promised key alone; what a replaced key signed holds where somebody else had it
+OSELF-KEYS
+# of the cards of a subject the latest holds
+OSELF-CARD
+# two statements in one place are told, kept as the proof, and refused until the next key says which holds
+OSELF-SPLIT
+# what is delivered twice is known, and what is remembered for that is bounded
+OSELF-HEARD
+# the history of a self is only added to, and how a copy stands to it is told
+OSELF-SELF
+# what strangers bring is held in one bound, and who brought most loses first
+OSELF-SHARES
